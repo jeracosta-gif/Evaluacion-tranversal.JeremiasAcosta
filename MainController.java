@@ -1,5 +1,6 @@
 package cl.duoc.amestris.registro_transmutaciones_amestris.controller;
 
+import cl.duoc.amestris.registro_transmutaciones_amestris.dao.ValidAmestrisException;
 import cl.duoc.amestris.registro_transmutaciones_amestris.model.Alquimista;
 import cl.duoc.amestris.registro_transmutaciones_amestris.model.GrabadoCirculo;
 import cl.duoc.amestris.registro_transmutaciones_amestris.model.OperacionAlquimica;
@@ -35,8 +36,8 @@ public class MainController {
     private static final ObservableList<Alquimista> ALQUIMISTAS = FXCollections.observableArrayList();
     private static final ObservableList<OperacionAlquimica> OPERACIONES = FXCollections.observableArrayList();
 
-    private static int secuenciaAlquimista = 1;
-    private static int secuenciaOperacion = 1;
+    private static int contadorAlquimista = 1;
+    private static int contadorOperacion = 1;
 
     @FXML private TextField txtNombreAlquimista;
     @FXML private ComboBox<String> cbRango;
@@ -72,11 +73,6 @@ public class MainController {
 
     @FXML
     public void initialize() {
-        configurarVistaAlquimistas();
-        configurarVistaOperaciones();
-    }
-
-    private void configurarVistaAlquimistas() {
         if (cbRango != null) {
             cbRango.setItems(FXCollections.observableArrayList(Alquimista.RANGOS_VALIDOS));
         }
@@ -86,16 +82,13 @@ public class MainController {
             colRango.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getRango()));
             tablaAlquimistas.setItems(ALQUIMISTAS);
         }
-    }
 
-    private void configurarVistaOperaciones() {
         if (cbTipoOperacion != null) {
             cbTipoOperacion.setItems(FXCollections.observableArrayList(
                     TransmutacionMaterial.TIPO,
                     GrabadoCirculo.TIPO
             ));
-            cbTipoOperacion.valueProperty().addListener((obs, oldVal, newVal) -> actualizarPanelesPorTipo(newVal));
-            actualizarPanelesPorTipo(null);
+            cbTipoOperacion.valueProperty().addListener((obs, anterior, actual) -> actualizarPaneles());
         }
         if (cbAlquimistaOperacion != null) {
             cbAlquimistaOperacion.setItems(ALQUIMISTAS);
@@ -118,58 +111,48 @@ public class MainController {
             colValorBaseOperacion.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().getValorBase())));
             tablaOperaciones.setItems(OPERACIONES);
         }
-    }
 
-    private void actualizarPanelesPorTipo(String tipoSeleccionado) {
-        boolean esTransmutacion = TransmutacionMaterial.TIPO.equals(tipoSeleccionado);
-        boolean esGrabado = GrabadoCirculo.TIPO.equals(tipoSeleccionado);
-
-        if (panelTransmutacion != null) {
-            panelTransmutacion.setDisable(!esTransmutacion);
-        }
-        if (panelGrabado != null) {
-            panelGrabado.setDisable(!esGrabado);
-        }
+        actualizarPaneles();
     }
 
     @FXML
     private void onRegistrarAlquimista() {
         try {
-            String codigo = generarCodigoAlquimista();
+            String codigo = String.format("ALM-%04d", contadorAlquimista++);
             String nombre = txtNombreAlquimista.getText();
             String rango = cbRango.getValue();
 
             Alquimista alquimista = new Alquimista(codigo, nombre, rango);
             ALQUIMISTAS.add(alquimista);
-            limpiarFormularioAlquimista();
-            mostrarMensaje(lblMensajeAlquimista, "Alquimista registrado con código " + codigo + ".");
-        } catch (IllegalArgumentException ex) {
-            mostrarMensaje(lblMensajeAlquimista, ex.getMessage());
+            limpiarAlquimista();
+            lblMensajeAlquimista.setText("Alquimista registrado: " + codigo);
+        } catch (IllegalArgumentException e) {
+            lblMensajeAlquimista.setText(e.getMessage());
         }
     }
 
     @FXML
     private void onCancelarAlquimista() {
-        limpiarFormularioAlquimista();
-        mostrarMensaje(lblMensajeAlquimista, "");
+        limpiarAlquimista();
+        lblMensajeAlquimista.setText("");
     }
 
     @FXML
     private void onEliminarAlquimista() {
         Alquimista seleccionado = tablaAlquimistas.getSelectionModel().getSelectedItem();
         if (seleccionado == null) {
-            mostrarMensaje(lblMensajeAlquimista, "Selecciona un alquimista de la tabla.");
+            lblMensajeAlquimista.setText("Selecciona un alquimista.");
             return;
         }
         ALQUIMISTAS.remove(seleccionado);
-        mostrarMensaje(lblMensajeAlquimista, "Alquimista eliminado.");
+        lblMensajeAlquimista.setText("Alquimista eliminado.");
     }
 
     @FXML
     private void onRegistrarOperacion() {
         try {
             if (ALQUIMISTAS.isEmpty()) {
-                mostrarMensaje(lblMensajeOperacion, "Debes registrar al menos un alquimista antes de crear una operación.");
+                lblMensajeOperacion.setText("Primero registra un alquimista.");
                 return;
             }
 
@@ -177,176 +160,107 @@ public class MainController {
             Alquimista alquimista = cbAlquimistaOperacion.getValue();
             String ubicacion = cbUbicacion.getValue();
             double estabilidad = Double.parseDouble(txtEstabilidad.getText().trim());
-            String codigo = generarCodigoOperacion(ubicacion);
+            String codigo = String.format("ALQ-%s%03d", codigoRegion(ubicacion), contadorOperacion++);
 
-            OperacionAlquimica operacion;
             if (TransmutacionMaterial.TIPO.equals(tipo)) {
-                String nombreTransmutacion = txtNombreTransmutacion.getText();
-                double masaKg = Double.parseDouble(txtMasaKg.getText().trim());
+                String nombre = txtNombreTransmutacion.getText();
+                double masa = Double.parseDouble(txtMasaKg.getText().trim());
                 boolean cambiaEstado = chkCambioEstado.isSelected();
                 String estadoFisico = cbEstadoFisico.getValue();
-                int valorBase = calcularValorBaseTransmutacion(masaKg, cambiaEstado);
+                int valorBase = (int) (10000 + masa * 500 + (cambiaEstado ? 5000 : 0));
 
-                operacion = new TransmutacionMaterial(
+                OperacionAlquimica op = new TransmutacionMaterial(
                         codigo, alquimista, ubicacion, estabilidad, valorBase,
-                        nombreTransmutacion, masaKg, estadoFisico, cambiaEstado
+                        nombre, masa, estadoFisico, cambiaEstado
                 );
+                OPERACIONES.add(op);
             } else if (GrabadoCirculo.TIPO.equals(tipo)) {
                 int complejidad = Integer.parseInt(txtComplejidad.getText().trim());
                 String materialidad = cbMaterialidad.getValue();
-                int valorBase = calcularValorBaseGrabado(complejidad, materialidad);
+                int valorBase = 10000 + complejidad * 3000;
 
-                operacion = new GrabadoCirculo(
+                OperacionAlquimica op = new GrabadoCirculo(
                         codigo, alquimista, ubicacion, estabilidad, valorBase,
                         complejidad, materialidad
                 );
+                OPERACIONES.add(op);
             } else {
-                mostrarMensaje(lblMensajeOperacion, "Selecciona un tipo de operación.");
+                lblMensajeOperacion.setText("Selecciona un tipo de operación.");
                 return;
             }
 
-            OPERACIONES.add(operacion);
-            limpiarFormularioOperacion();
-            mostrarMensaje(
-                    lblMensajeOperacion,
-                    "Operación " + codigo + " registrada. Valor base: " + operacion.getValorBase()
-                            + " | Equivalente estimado: " + operacion.calcularEquivalenteEstimado()
-            );
-        } catch (NumberFormatException ex) {
-            mostrarMensaje(lblMensajeOperacion, "Revisa los campos numéricos ingresados.");
-        } catch (IllegalArgumentException ex) {
-            mostrarMensaje(lblMensajeOperacion, ex.getMessage());
+            limpiarOperacion();
+            lblMensajeOperacion.setText("Operación registrada: " + codigo);
+        } catch (NumberFormatException e) {
+            lblMensajeOperacion.setText("Revisa los campos numéricos.");
+        } catch (IllegalArgumentException | ValidAmestrisException e) {
+            lblMensajeOperacion.setText(e.getMessage());
         }
-    }
-
-    private int calcularValorBaseTransmutacion(double masaKg, boolean cambiaEstado) {
-        double calculo = 10000.0 + (masaKg * 500.0) + (cambiaEstado ? 5000.0 : 0.0);
-        return limitarValorBase((int) Math.round(calculo));
-    }
-
-    private int calcularValorBaseGrabado(int complejidad, String materialidad) {
-        int extraMaterial = 0;
-        if ("Metal".equalsIgnoreCase(materialidad)) {
-            extraMaterial = 8000;
-        } else if ("Tinta".equalsIgnoreCase(materialidad)) {
-            extraMaterial = 4000;
-        } else if ("Tiza".equalsIgnoreCase(materialidad)) {
-            extraMaterial = 1500;
-        }
-        int calculo = 10000 + (complejidad * 3000) + extraMaterial;
-        return limitarValorBase(calculo);
-    }
-
-    private int limitarValorBase(int valor) {
-        if (valor < OperacionAlquimica.VALOR_BASE_MINIMO) {
-            return OperacionAlquimica.VALOR_BASE_MINIMO;
-        }
-        if (valor > OperacionAlquimica.VALOR_BASE_MAXIMO) {
-            return OperacionAlquimica.VALOR_BASE_MAXIMO;
-        }
-        return valor;
     }
 
     @FXML
     private void onCancelarOperacion() {
-        limpiarFormularioOperacion();
-        mostrarMensaje(lblMensajeOperacion, "");
+        limpiarOperacion();
+        lblMensajeOperacion.setText("");
     }
 
     @FXML
     private void onEliminarOperacion() {
         OperacionAlquimica seleccionada = tablaOperaciones.getSelectionModel().getSelectedItem();
         if (seleccionada == null) {
-            mostrarMensaje(lblMensajeOperacion, "Selecciona una operación de la tabla.");
+            lblMensajeOperacion.setText("Selecciona una operación.");
             return;
         }
         OPERACIONES.remove(seleccionada);
-        mostrarMensaje(lblMensajeOperacion, "Operación eliminada.");
+        lblMensajeOperacion.setText("Operación eliminada.");
     }
 
     @FXML
     private void irAOperaciones(ActionEvent event) {
-        cambiarEscena(event, RUTA_FXML_OPERACION);
+        cambiarVista(event, RUTA_FXML_OPERACION);
     }
 
     @FXML
     private void irAAlquimistas(ActionEvent event) {
-        cambiarEscena(event, RUTA_FXML_ALQUIMISTA);
+        cambiarVista(event, RUTA_FXML_ALQUIMISTA);
     }
 
-    private void cambiarEscena(ActionEvent event, String rutaFxml) {
+    private void cambiarVista(ActionEvent event, String ruta) {
         try {
-            URL url = getClass().getResource(rutaFxml);
-            if (url == null) {
-                throw new IOException("No se encontró el archivo FXML: " + rutaFxml);
-            }
-            FXMLLoader loader = new FXMLLoader(url);
-            Parent root = loader.load();
+            URL url = getClass().getResource(ruta);
+            Parent root = FXMLLoader.load(url);
             Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
             stage.setScene(new Scene(root));
             stage.show();
-        } catch (IOException ex) {
-            Label destino = lblMensajeAlquimista != null ? lblMensajeAlquimista : lblMensajeOperacion;
-            mostrarMensaje(destino, "No se pudo cambiar de vista: " + ex.getMessage());
+        } catch (IOException e) {
+            lblMensajeOperacion.setText("Error al cambiar de vista.");
         }
     }
 
-    private String generarCodigoAlquimista() {
-        while (true) {
-            String candidato = String.format("ALM-%04d", secuenciaAlquimista++);
-            if (!existeCodigoAlquimista(candidato)) {
-                return candidato;
-            }
+    private String codigoRegion(String ubicacion) {
+        if ("Central".equals(ubicacion)) return "CN";
+        if ("Resembool".equals(ubicacion)) return "RB";
+        if ("Liore".equals(ubicacion)) return "LR";
+        if ("Briggs".equals(ubicacion)) return "BR";
+        return "AM";
+    }
+
+    private void actualizarPaneles() {
+        String tipo = cbTipoOperacion != null ? cbTipoOperacion.getValue() : null;
+        if (panelTransmutacion != null) {
+            panelTransmutacion.setDisable(!TransmutacionMaterial.TIPO.equals(tipo));
+        }
+        if (panelGrabado != null) {
+            panelGrabado.setDisable(!GrabadoCirculo.TIPO.equals(tipo));
         }
     }
 
-    private boolean existeCodigoAlquimista(String codigo) {
-        for (Alquimista a : ALQUIMISTAS) {
-            if (codigo.equalsIgnoreCase(a.getCodigoAlquimista())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private String generarCodigoOperacion(String ubicacion) {
-        String prefijoRegion = obtenerCodigoRegion(ubicacion);
-        while (true) {
-            String candidato = String.format("ALQ-%s%03d", prefijoRegion, secuenciaOperacion++);
-            if (!existeCodigoOperacion(candidato)) {
-                return candidato;
-            }
-        }
-    }
-
-    private boolean existeCodigoOperacion(String codigo) {
-        for (OperacionAlquimica op : OPERACIONES) {
-            if (codigo.equalsIgnoreCase(op.getCodigoOperacion())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private String obtenerCodigoRegion(String ubicacion) {
-        if (ubicacion == null) {
-            return "CN";
-        }
-        return switch (ubicacion.trim()) {
-            case "Central" -> "CN";
-            case "Resembool" -> "RB";
-            case "Liore" -> "LR";
-            case "Briggs" -> "BR";
-            default -> "AM";
-        };
-    }
-
-    private void limpiarFormularioAlquimista() {
+    private void limpiarAlquimista() {
         if (txtNombreAlquimista != null) txtNombreAlquimista.clear();
         if (cbRango != null) cbRango.getSelectionModel().clearSelection();
     }
 
-    private void limpiarFormularioOperacion() {
+    private void limpiarOperacion() {
         if (cbTipoOperacion != null) cbTipoOperacion.getSelectionModel().clearSelection();
         if (cbAlquimistaOperacion != null) cbAlquimistaOperacion.getSelectionModel().clearSelection();
         if (cbUbicacion != null) cbUbicacion.getSelectionModel().clearSelection();
@@ -357,12 +271,6 @@ public class MainController {
         if (cbEstadoFisico != null) cbEstadoFisico.getSelectionModel().clearSelection();
         if (txtComplejidad != null) txtComplejidad.clear();
         if (cbMaterialidad != null) cbMaterialidad.getSelectionModel().clearSelection();
-        actualizarPanelesPorTipo(null);
-    }
-
-    private void mostrarMensaje(Label label, String mensaje) {
-        if (label != null) {
-            label.setText(mensaje);
-        }
+        actualizarPaneles();
     }
 }
