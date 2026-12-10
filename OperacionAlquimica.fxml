@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox prefHeight="450.0" prefWidth="860.0" spacing="10.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1">
+    <children>
+        <HBox alignment="CENTER_LEFT" spacing="10.0">
+            <children>
+                <Label text="Operaciones Alquímicas — Amestris" />
+                <Button mnemonicParsing="false" text="Ir a Alquimistas" />
+            </children>
+        </HBox>
+        <HBox spacing="12.0" VBox.vgrow="ALWAYS">
+            <children>
+                <VBox minWidth="310.0" prefWidth="310.0" spacing="8.0">
+                    <children>
+                        <Label text="Operación" />
+                        <GridPane hgap="8.0" vgap="6.0">
+                            <columnConstraints>
+                                <ColumnConstraints minWidth="105.0" />
+                                <ColumnConstraints hgrow="ALWAYS" />
+                            </columnConstraints>
+                            <rowConstraints>
+                                <RowConstraints />
+                                <RowConstraints />
+                                <RowConstraints />
+                                <RowConstraints />
+                            </rowConstraints>
+                            <children>
+                                <Label text="Tipo" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                                <ComboBox maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                                <Label text="Alquimista" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+                                <ComboBox maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                                <Label text="Ubicación" GridPane.columnIndex="0" GridPane.rowIndex="2" />
+                                <ComboBox maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                                <Label text="Estabilidad" GridPane.columnIndex="0" GridPane.rowIndex="3" />
+                                <TextField GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                            </children>
+                        </GridPane>
+                        <Separator />
+                        <GridPane hgap="8.0" vgap="6.0">
+                            <columnConstraints>
+                                <ColumnConstraints minWidth="105.0" />
+                                <ColumnConstraints hgrow="ALWAYS" />
+                            </columnConstraints>
+                            <rowConstraints>
+                                <RowConstraints />
+                                <RowConstraints />
+                            </rowConstraints>
+                            <children>
+                                <Label text="Material" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                                <TextField GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                                <Label text="Complejidad" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+                                <TextField GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                            </children>
+                        </GridPane>
+                        <Separator />
+                        <HBox spacing="8.0">
+                            <children>
+                                <Button mnemonicParsing="false" prefWidth="115.0" text="Registrar" />
+                                <Button mnemonicParsing="false" text="Cancelar" />
+                            </children>
+                        </HBox>
+                    </children>
+                </VBox>
+                <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                    <children>
+                        <TableView VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn prefWidth="95.0" text="Código" />
+                                <TableColumn prefWidth="145.0" text="Tipo" />
+                                <TableColumn prefWidth="150.0" text="Alquimista" />
+                                <TableColumn prefWidth="110.0" text="Ubicación" />
+                                <TableColumn prefWidth="100.0" text="Estabilidad" />
+                            </columns>
+                        </TableView>
+                        <HBox spacing="8.0">
+                            <children>
+                                <Button mnemonicParsing="false" text="Editar" />
+                                <Button mnemonicParsing="false" text="Eliminar" />
+                            </children>
+                        </HBox>
+                    </children>
+                </VBox>
+            </children>
+        </HBox>
+        <Label maxWidth="1.7976931348623157E308" minHeight="24.0" wrapText="true" />
+    </children>
+    <padding>
+        <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
+    </padding>
+</VBox>
