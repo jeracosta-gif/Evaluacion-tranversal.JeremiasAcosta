@@ -60,16 +60,19 @@ public class AlquimistaDAOImpl implements AlquimistaDAO{
     @Override
     public void actualizar(Alquimista alquimista) throws ValidAmestrisException {
         String sql = """
-                """;
+            UPDATE alquimista
+            SET nombre_completo = ?, rango = ?
+            WHERE codigo_alquimista = ?
+            """;
         try (Connection conn = ConexionBD.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)){
-            ps.setString(1, alquimista.getCodigoAlquimista());
-            ps.setString(2, alquimista.getNombreCompleto());
-            ps.setString(3, alquimista.getRango());
+            ps.setString(1, alquimista.getNombreCompleto());
+            ps.setString(2, alquimista.getRango());
+            ps.setString(3, alquimista.getCodigoAlquimista());
 
             int filas = ps.executeUpdate();
             if (filas == 0){
-                throw new ValidAmestrisException("No se encontro el alquimista con codigo "+ alquimista.getCodigoAlquimista()+ " para actualizar.");
+                throw new ValidAmestrisException("No se encontro el alquimista con codigo " + alquimista.getCodigoAlquimista() + " para actualizar.");
             }
         } catch (SQLException e){
             throw new ValidAmestrisException("No fue posible actualizar los datos del alquimista.", e);
